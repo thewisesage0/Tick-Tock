@@ -1,0 +1,107 @@
+.watch {
+  position: relative;
+  aspect-ratio: 1;
+  user-select: none;
+  transition: opacity 0.5s;
+}
+/* Further down the page, a watch waits until every part is here and then appears whole. */
+[data-light] .watch[data-waiting] {
+  opacity: 0;
+}
+.part,
+.hand {
+  position: absolute;
+  pointer-events: none;
+}
+.watch img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+
+/* Two sets of renders exist. The one not on show is never fetched. */
+img[data-for="night"],
+[data-light="night"] img[data-for="day"] {
+  display: none;
+}
+[data-light="night"] img[data-for="night"] {
+  display: block;
+}
+
+/* `set` winds a hand to the right time; `run` keeps it going from there. */
+.set,
+.run,
+.shade {
+  position: absolute;
+  inset: 0;
+}
+.set {
+  transition: transform 1.5s cubic-bezier(0.16, 0.84, 0.3, 1);
+}
+.hour .set {
+  transform: rotate(var(--hour));
+}
+.minute .set {
+  transform: rotate(var(--minute));
+}
+.second .set {
+  transform: rotate(var(--second));
+}
+[data-running] .run {
+  animation: turn 43200s linear infinite;
+}
+[data-running] .minute .run {
+  animation-duration: 3600s;
+}
+/* A mechanical seconds hand moves in tiny steps, one for each beat of the balance. */
+[data-running] .second .run {
+  animation-duration: 60s;
+  animation-timing-function: steps(var(--steps));
+  will-change: transform;
+}
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* Shadows fall the same way whichever way the hand points. */
+.shade {
+  transform: translate(5%, 2.1%);
+}
+.minute .shade {
+  transform: translate(6.5%, 2.7%);
+}
+.second .shade {
+  transform: translate(8%, 3.3%);
+}
+[data-light="night"] .shade {
+  display: none;
+}
+
+.swing {
+  animation: swing 0.5s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes swing {
+  from {
+    transform: rotate(-130deg);
+  }
+  to {
+    transform: rotate(130deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .set {
+    transition: none;
+  }
+  .swing {
+    animation: none;
+  }
+  [data-running] .second .run {
+    animation-timing-function: steps(60);
+  }
+}

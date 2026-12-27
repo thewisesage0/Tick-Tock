@@ -1,11 +1,29 @@
 # Tick Tock
 
-A cinematic, luxury-watch e-commerce storefront — TanStack Start, React 19, Tailwind v4, and Framer Motion.
+A concept watch store that runs on the visitor's own time. Built with TanStack Start, React 19 and
+Tailwind v4, and deployed to Vercel from `main`.
 
-## Design brief
+## How it works
 
-The sections below capture the original creative direction the site was designed against, kept here as
-a reference for anyone extending the visual language.
+- **The watch is live.** `src/components/Watch.tsx` stacks separate renders (strap, dial, balance,
+  case, hands). Only the hands and balance wheel move, and they only rotate, so nothing repaints.
+- **Day and night.** Every part has a daylight render and a dark one. `src/lib/light.ts` picks one
+  from the visitor's local hour before the first paint, and the light switch changes it.
+- **Taking it apart** is a CSS scroll timeline. The parts were rendered through an orthographic
+  camera, so sliding them along one line looks exactly like lifting them off in 3D.
+- **The watches are original.** They are modelled in Python with Blender. `renders/` holds the
+  source, and `src/assets/watch/` holds the packed results.
+- **Nothing is sold.** The bag lives in `localStorage` and checkout sends nothing anywhere.
+
+```bash
+npm install
+npm run dev
+```
+
+## The original brief
+
+The first version of the site was designed against the brief below. It is kept for reference; the
+current design replaces its look.
 
 You are an award-winning Creative Director, Senior UI/UX Designer, Framer Motion expert, Three.js artist, GSAP animator, React engineer, and luxury brand designer.
 

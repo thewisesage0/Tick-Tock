@@ -6,40 +6,35 @@ import {
   useRouter,
   HeadContent,
   Scripts,
+  type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportError } from "../lib/error-reporting";
 import { CartProvider } from "../lib/cart";
-import { CartDrawer } from "../components/CartDrawer";
-import { ShowcaseProvider } from "../lib/showcase";
-import { ProductShowcase } from "../components/ProductShowcase";
-import { Toaster } from "../components/ui/sonner";
+import { LIGHT_SCRIPT } from "../lib/light";
+import { CITY_SCRIPT } from "../lib/local-time";
+import jost from "@fontsource-variable/jost/files/jost-latin-wght-normal.woff2?url";
+import hanken from "@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2?url";
+import { Bag } from "../components/Bag";
+
+const SITE = "https://tick-tock-peach.vercel.app";
 
 function NotFoundComponent() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
-        </p>
-        <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Go home
-          </Link>
-        </div>
+    <main className="checkout">
+      <div className="empty tall">
+        <h1>We looked. That page isn’t here.</h1>
+        <Link to="/" className="button">
+          Back to the watch
+        </Link>
       </div>
-    </div>
+    </main>
   );
 }
 
-function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
+function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
   useEffect(() => {
@@ -47,33 +42,27 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   }, [error]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
+    <main className="checkout">
+      <div className="empty tall">
+        <h1>This page stopped.</h1>
+        <p>Something went wrong on our side. Winding it again usually helps.</p>
+        <div className="row">
           <button
+            type="button"
+            className="button"
             onClick={() => {
               router.invalidate();
               reset();
             }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
             Try again
           </button>
-          <a
-            href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-          >
+          <a href="/" className="button quiet">
             Go home
           </a>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -82,23 +71,36 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Tick Tock — Time, Redefined." },
-      { name: "description", content: "Independent Swiss watchmaker. Skeleton tourbillons, aerospace alloys, and movements engineered for the next century." },
-      { name: "author", content: "Tick Tock" },
-      { property: "og:title", content: "Tick Tock — Time, Redefined." },
-      { property: "og:description", content: "Luxury engineered for the next generation. Handmade in the Vallée de Joux." },
+      { title: "Tick Tock | Watches running on your time" },
+      {
+        name: "description",
+        content:
+          "Three mechanical watches you can take apart, heat until the steel turns blue, and see in the dark. A concept store by Ascendify.",
+      },
+      { property: "og:site_name", content: "Tick Tock" },
+      { property: "og:title", content: "Tick Tock: watches running on your time" },
+      {
+        property: "og:description",
+        content: "Take one apart, heat the steel until it turns blue, then turn the lights off.",
+      },
       { property: "og:type", content: "website" },
+      { property: "og:image", content: `${SITE}/link-preview.jpg` },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
+      ...[jost, hanken].map((href) => ({
+        rel: "preload",
+        as: "font",
+        type: "font/woff2",
+        href,
+        crossOrigin: "anonymous" as const,
+      })),
       { rel: "stylesheet", href: appCss },
-      { rel: "icon", href: "/favicon.jpg", type: "image/jpg" },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "preconnect", href: "https://api.fontshare.com" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" },
-      { rel: "stylesheet", href: "https://api.fontshare.com/v2/css?f[]=clash-display@200,300,400,500,600,700&f[]=general-sans@200,300,400,500,600,700&display=swap" },
+      { rel: "icon", href: "/icon.png", type: "image/png" },
     ],
+    scripts: [{ children: LIGHT_SCRIPT }, { children: CITY_SCRIPT }],
   }),
   shellComponent: RootShell,
   component: RootComponent,
@@ -108,7 +110,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    // The head scripts set data-light and data-city before React starts, so the attributes may differ.
+    <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
@@ -126,13 +129,9 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <CartProvider>
-        <ShowcaseProvider>
-          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-          <Outlet />
-          <ProductShowcase />
-          <CartDrawer />
-          <Toaster position="bottom-right" />
-        </ShowcaseProvider>
+        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+        <Outlet />
+        <Bag />
       </CartProvider>
     </QueryClientProvider>
   );

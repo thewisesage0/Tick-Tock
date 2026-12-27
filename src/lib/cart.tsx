@@ -1,101 +1,108 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import { configure, getProduct } from "@/lib/products";
 
-export type CartItem = {
-  key: string; // productId::variantId::strapId
-  productId: string;
-  productName: string;
-  ref: string;
-  image: string;
-  variantId: string;
-  variantName: string;
-  variantHex: string;
-  variantAccent: string;
-  strapId: string;
-  strapName: string;
-  unitPrice: number;
-  qty: number;
-};
+/** Only choices are stored. Names, prices and pictures always come from the product data. */
+export type CartLine = { productId: string; variantId: string; strapId: string; qty: number };
 
 type CartContextValue = {
-  items: CartItem[];
+  lines: CartLine[];
+  /** False until the stored bag has been read, which only the browser can do. */
+  loaded: boolean;
   count: number;
   subtotal: number;
   isOpen: boolean;
   open: () => void;
   close: () => void;
-  toggle: () => void;
-  add: (item: Omit<CartItem, "key" | "qty"> & { qty?: number }) => void;
-  remove: (key: string) => void;
+  add: (line: Omit<CartLine, "qty">) => void;
   setQty: (key: string, qty: number) => void;
   clear: () => void;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
-const STORAGE_KEY = "ticktock.cart.v1";
+const STORAGE_KEY = "ticktock.cart.v2";
+
+export const lineKey = (l: Omit<CartLine, "qty">) => `${l.productId}/${l.variantId}/${l.strapId}`;
+
+/** Product, options and price for a line, or null if that product no longer exists. */
+export function readLine(line: CartLine) {
+  const product = getProduct(line.productId);
+  if (!product) return null;
+  return { ...configure(product, line.variantId, line.strapId), product, qty: line.qty };
+}
+
+function readStored(): CartLine[] {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
+    if (!Array.isArray(stored)) return [];
+    return stored.filter(
+      (l) => l && getProduct(l.productId) && Number.isInteger(l.qty) && l.qty > 0,
+    );
+  } catch {
+    return [];
+  }
+}
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const [items, setItems] = useState<CartItem[]>([]);
+  const [lines, setLines] = useState<CartLine[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [isOpen, setOpen] = useState(false);
-  const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
-    try {
-      const raw = typeof window !== "undefined" ? window.localStorage.getItem(STORAGE_KEY) : null;
-      if (raw) setItems(JSON.parse(raw));
-    } catch {}
-    setHydrated(true);
+    setLines(readStored());
+    setLoaded(true);
   }, []);
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!loaded) return;
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-    } catch {}
-  }, [items, hydrated]);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(lines));
+    } catch {
+      // Private mode: the bag lasts until the tab closes.
+    }
+  }, [lines, loaded]);
 
-  const add: CartContextValue["add"] = useCallback((item) => {
-    const key = `${item.productId}::${item.variantId}::${item.strapId}`;
-    const qty = item.qty ?? 1;
-    setItems((prev) => {
-      const existing = prev.find((p) => p.key === key);
-      if (existing) {
-        return prev.map((p) => (p.key === key ? { ...p, qty: p.qty + qty } : p));
-      }
-      return [...prev, { ...item, key, qty }];
-    });
-  }, []);
-
-  const remove = useCallback((key: string) => {
-    setItems((prev) => prev.filter((p) => p.key !== key));
-  }, []);
-
-  const setQty = useCallback((key: string, qty: number) => {
-    setItems((prev) =>
-      prev
-        .map((p) => (p.key === key ? { ...p, qty: Math.max(0, qty) } : p))
-        .filter((p) => p.qty > 0)
+  const add = useCallback((line: Omit<CartLine, "qty">) => {
+    const key = lineKey(line);
+    setLines((prev) =>
+      prev.some((l) => lineKey(l) === key)
+        ? prev.map((l) => (lineKey(l) === key ? { ...l, qty: l.qty + 1 } : l))
+        : [...prev, { ...line, qty: 1 }],
     );
   }, []);
 
-  const clear = useCallback(() => setItems([]), []);
+  const setQty = useCallback((key: string, qty: number) => {
+    setLines((prev) =>
+      prev.map((l) => (lineKey(l) === key ? { ...l, qty } : l)).filter((l) => l.qty > 0),
+    );
+  }, []);
 
-  const value = useMemo<CartContextValue>(() => {
-    const count = items.reduce((n, i) => n + i.qty, 0);
-    const subtotal = items.reduce((n, i) => n + i.qty * i.unitPrice, 0);
-    return {
-      items,
-      count,
-      subtotal,
+  const clear = useCallback(() => setLines([]), []);
+  const open = useCallback(() => setOpen(true), []);
+  const close = useCallback(() => setOpen(false), []);
+
+  const value = useMemo<CartContextValue>(
+    () => ({
+      lines,
+      loaded,
+      count: lines.reduce((n, l) => n + l.qty, 0),
+      subtotal: lines.reduce((n, l) => n + (readLine(l)?.price ?? 0) * l.qty, 0),
       isOpen,
-      open: () => setOpen(true),
-      close: () => setOpen(false),
-      toggle: () => setOpen((o) => !o),
+      open,
+      close,
       add,
-      remove,
       setQty,
       clear,
-    };
-  }, [items, isOpen, add, remove, setQty, clear]);
+    }),
+    [lines, loaded, isOpen, open, close, add, setQty, clear],
+  );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

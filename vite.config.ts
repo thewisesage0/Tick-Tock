@@ -14,6 +14,8 @@ import tailwindcss from "@tailwindcss/vite";
 // Output API v3 format directly, so `vercel deploy` / a Git-connected Vercel
 // project can build and route this app correctly out of the box.
 export default defineConfig({
+  // Keep small renders as files: inlined, they would bloat the JavaScript.
+  build: { assetsInlineLimit: 0 },
   plugins: [
     viteTsConfigPaths({ projects: ["./tsconfig.json"] }),
     tailwindcss(),
